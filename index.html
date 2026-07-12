@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalesPulse Analytics Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="dashboard.css">
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse via CDN for CSV Parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-chart-simple"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>SalesPulse</h1>
+                    <span>Analytics Dashboard</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <a href="#" class="menu-item active" data-tab="dashboard">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="menu-item" data-tab="explorer">
+                    <i class="fa-solid fa-table"></i>
+                    <span>Transactions</span>
+                </a>
+                <a href="#" class="menu-item" data-tab="sql-sandbox">
+                    <i class="fa-solid fa-terminal"></i>
+                    <span>SQL Sandbox</span>
+                </a>
+                <a href="#" class="menu-item" data-tab="pipeline">
+                    <i class="fa-solid fa-route"></i>
+                    <span>Project Steps</span>
+                </a>
+            </nav>
+
+            <!-- Sidebar Filters Dashboard specific -->
+            <div class="sidebar-filters" id="sidebar-filters-container">
+                <div class="filter-header">
+                    <span><i class="fa-solid fa-filter"></i> Filters</span>
+                    <button class="btn-reset" id="reset-filters">Reset All</button>
+                </div>
+
+                <!-- Region Filter -->
+                <div class="filter-group">
+                    <label>Region</label>
+                    <div class="filter-pills" id="filter-region">
+                        <button class="pill active" data-value="all">All</button>
+                        <button class="pill" data-value="Central">Central</button>
+                        <button class="pill" data-value="East">East</button>
+                        <button class="pill" data-value="South">South</button>
+                        <button class="pill" data-value="West">West</button>
+                    </div>
+                </div>
+
+                <!-- Segment Filter -->
+                <div class="filter-group">
+                    <label>Segment</label>
+                    <div class="filter-pills" id="filter-segment">
+                        <button class="pill active" data-value="all">All</button>
+                        <button class="pill" data-value="Consumer">Consumer</button>
+                        <button class="pill" data-value="Corporate">Corporate</button>
+                        <button class="pill" data-value="Home Office">Home</button>
+                    </div>
+                </div>
+
+                <!-- Category Filter -->
+                <div class="filter-group">
+                    <label>Category</label>
+                    <div class="checkbox-list" id="filter-category">
+                        <label class="checkbox-container">
+                            <input type="checkbox" value="Furniture" checked>
+                            <span class="checkmark"></span>
+                            Furniture
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" value="Office Supplies" checked>
+                            <span class="checkmark"></span>
+                            Office Supplies
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" value="Technology" checked>
+                            <span class="checkmark"></span>
+                            Technology
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Date Slider Filter -->
+                <div class="filter-group">
+                    <label>Order Date Range</label>
+                    <div class="date-range-display">
+                        <span id="date-start">2020-01-01</span>
+                        <span>to</span>
+                        <span id="date-end">2023-12-31</span>
+                    </div>
+                    <input type="range" id="date-slider" min="0" max="100" value="0" class="slider-double">
+                </div>
+            </div>
+
+            <!-- Footer Meta -->
+            <div class="sidebar-footer">
+                <div class="theme-toggle" id="theme-toggle">
+                    <i class="fa-solid fa-moon"></i>
+                    <span>Dark Mode</span>
+                    <label class="switch">
+                        <input type="checkbox" id="theme-switch" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Navbar -->
+            <header class="top-nav">
+                <div class="page-title">
+                    <h2 id="current-tab-title">Executive Dashboard</h2>
+                    <p id="current-tab-subtitle">Dynamic real-time sales performance and business insights</p>
+                </div>
+                <div class="top-nav-actions">
+                    <div class="status-indicator">
+                        <span class="pulse-dot"></span>
+                        <span class="status-text" id="data-status">Loading data...</span>
+                    </div>
+                    <button class="btn btn-primary" id="download-excel-btn">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Download Excel</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Tab Content Containers -->
+            <div class="content-body">
+                
+                <!-- TAB 1: EXECUTIVE DASHBOARD -->
+                <section class="tab-pane active" id="tab-dashboard">
+                    <!-- KPI Summary Cards Grid (Simplified to 4 KPIs) -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card" id="kpi-sales">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-info">
+                                    <span class="kpi-title">Total Sales</span>
+                                    <h3 class="kpi-value">$0.00</h3>
+                                </div>
+                                <div class="kpi-icon-wrapper sales-theme">
+                                    <i class="fa-solid fa-dollar-sign"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card" id="kpi-profit">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-info">
+                                    <span class="kpi-title">Net Profit</span>
+                                    <h3 class="kpi-value">$0.00</h3>
+                                </div>
+                                <div class="kpi-icon-wrapper profit-theme">
+                                    <i class="fa-solid fa-arrow-trend-up"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card" id="kpi-margin">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-info">
+                                    <span class="kpi-title">Profit Margin</span>
+                                    <h3 class="kpi-value">0.0%</h3>
+                                </div>
+                                <div class="kpi-icon-wrapper margin-theme">
+                                    <i class="fa-solid fa-percentage"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card" id="kpi-orders">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-info">
+                                    <span class="kpi-title">Total Orders</span>
+                                    <h3 class="kpi-value">0</h3>
+                                </div>
+                                <div class="kpi-icon-wrapper orders-theme">
+                                    <i class="fa-solid fa-cart-shopping"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Layout Charts (Optimized for Laptop view) -->
+                    <div class="charts-layout">
+                        <!-- Chart 1: Monthly Sales & Profit Trend -->
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h4>Monthly Trend</h4>
+                                    <p>Sales and profit timelines</p>
+                                </div>
+                                <div class="chart-actions">
+                                    <button class="btn btn-sm btn-outline active" id="toggle-trend-sales">Sales</button>
+                                    <button class="btn btn-sm btn-outline active" id="toggle-trend-profit">Profit</button>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-trend"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 2: Category Breakdown -->
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div>
+                                    <h4>Sales & Profit by Category</h4>
+                                    <p>Product division breakdown</p>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-categories"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Horizontal Insights Bar (Compact & Clean) -->
+                    <div class="insights-bar-simple card mt-4">
+                        <div class="insights-bar-title">
+                            <i class="fa-solid fa-lightbulb text-warning"></i>
+                            <span>Key Takeaway:</span>
+                        </div>
+                        <div class="insights-bar-content" id="insight-text">
+                            Technology leads margins (12.2%), while high promotional discounts (above 40%) turn profitable orders into losses. Capping discounts at 30% is recommended.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: DATA TABLE EXPLORER -->
+                <section class="tab-pane" id="tab-explorer">
+                    <div class="card explorer-card">
+                        <div class="table-toolbar">
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="table-search" placeholder="Search order, customer, product...">
+                            </div>
+                            <div class="toolbar-actions">
+                                <div class="select-wrapper">
+                                    <select id="table-limit">
+                                        <option value="10">10 rows</option>
+                                        <option value="15" selected>15 rows</option>
+                                        <option value="25">25 rows</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-outline" id="export-csv-btn">
+                                    <i class="fa-solid fa-download"></i>
+                                    <span>Export CSV</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Data Grid Container -->
+                        <div class="table-container">
+                            <table class="data-table" id="sales-grid">
+                                <thead>
+                                    <tr>
+                                        <th data-sort="Order ID">Order ID <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Order Date">Order Date <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Customer Name">Customer <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Region">Region <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Category">Category <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Product Name">Product <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Sales" class="num-col">Sales <i class="fa-solid fa-sort"></i></th>
+                                        <th data-sort="Profit" class="num-col">Profit <i class="fa-solid fa-sort"></i></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-body">
+                                    <tr>
+                                        <td colspan="8" class="text-center py-5">Loading transactions...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Footer -->
+                        <div class="table-pagination">
+                            <span class="pagination-info" id="pagination-status">Showing 0 to 0 of 0 entries</span>
+                            <div class="pagination-buttons">
+                                <button class="btn-pagination" id="page-prev" disabled><i class="fa-solid fa-chevron-left"></i></button>
+                                <div class="page-numbers" id="page-numbers-container">
+                                    <button class="btn-pagination active">1</button>
+                                </div>
+                                <button class="btn-pagination" id="page-next" disabled><i class="fa-solid fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: SQL SANDBOX -->
+                <section class="tab-pane" id="tab-sql-sandbox">
+                    <div class="sql-sandbox-container">
+                        <!-- Sandbox Sidebar (Query Catalog) -->
+                        <div class="sql-catalog">
+                            <h4>SQL Queries</h4>
+                            <p>Pick a query from the analytical modeling scripts:</p>
+                            <div class="query-list" id="sql-query-selector">
+                                <button class="query-item active" data-query-id="q1">
+                                    <div class="q-badge">Q1</div>
+                                    <div class="q-name">Top-Line KPIs</div>
+                                </button>
+                                <button class="query-item" data-query-id="q2">
+                                    <div class="q-badge">Q2</div>
+                                    <div class="q-name">Category Breakdown</div>
+                                </button>
+                                <button class="query-item" data-query-id="q3">
+                                    <div class="q-badge">Q3</div>
+                                    <div class="q-name">MoM Growth Rate</div>
+                                </button>
+                                <button class="query-item" data-query-id="q4">
+                                    <div class="q-badge">Q4</div>
+                                    <div class="q-name">Running Sales Totals</div>
+                                </button>
+                                <button class="query-item" data-query-id="q5">
+                                    <div class="q-badge">Q5</div>
+                                    <div class="q-name">Top Buyers by Region</div>
+                                </button>
+                                <button class="query-item" data-query-id="q6">
+                                    <div class="q-badge">Q6</div>
+                                    <div class="q-name">Customer Lifetime Value</div>
+                                </button>
+                                <button class="query-item" data-query-id="q7">
+                                    <div class="q-badge">Q7</div>
+                                    <div class="q-name">Discount Bucket Analysis</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Query Editor & Output -->
+                        <div class="sql-editor-area">
+                            <div class="card sql-editor-card">
+                                <div class="sql-editor-header">
+                                    <div class="sql-title-info">
+                                        <i class="fa-solid fa-code text-primary"></i>
+                                        <span>SQL Editor Console</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-success" id="btn-run-sql">
+                                        <i class="fa-solid fa-play"></i> Execute Query
+                                    </button>
+                                </div>
+                                <div class="sql-code-container">
+                                    <pre><code id="sql-code-display">-- SQL code loaded here --</code></pre>
+                                </div>
+                                <div class="sql-explanation" id="sql-explanation-text">
+                                    Query details.
+                                </div>
+                            </div>
+
+                            <!-- Query Result Output -->
+                            <div class="card sql-output-card">
+                                <div class="sql-output-header">
+                                    <i class="fa-solid fa-table text-success"></i>
+                                    <span>SQL Result Set</span>
+                                    <span class="execution-time" id="sql-execution-time">Executed in 0ms</span>
+                                </div>
+                                <div class="sql-output-table-container">
+                                    <table class="data-table" id="sql-output-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Result headers</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="text-center py-4 text-muted">Select a query and click "Execute Query"</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: PROJECT PIPELINE GUIDE -->
+                <section class="tab-pane" id="tab-pipeline">
+                    <div class="pipeline-guide-container">
+                        <!-- Left outline -->
+                        <div class="pipeline-steps-nav">
+                            <div class="pipeline-nav-item active" data-step="step1">
+                                <div class="step-num">1</div>
+                                <div class="step-label">Data Cleaning</div>
+                            </div>
+                            <div class="pipeline-nav-item" data-step="step2">
+                                <div class="step-num">2</div>
+                                <div class="step-label">Python EDA</div>
+                            </div>
+                            <div class="pipeline-nav-item" data-step="step3">
+                                <div class="step-num">3</div>
+                                <div class="step-label">Star Schema</div>
+                            </div>
+                            <div class="pipeline-nav-item" data-step="step4">
+                                <div class="step-num">4</div>
+                                <div class="step-label">SQL Analytics</div>
+                            </div>
+                            <div class="pipeline-nav-item" data-step="step5">
+                                <div class="step-num">5</div>
+                                <div class="step-label">Excel Automation</div>
+                            </div>
+                        </div>
+
+                        <!-- Right contents -->
+                        <div class="pipeline-step-content card">
+                            <!-- STEP 1 CONTENT -->
+                            <div class="step-pane active" id="pipeline-step1">
+                                <h3>1. Data Cleaning (Python/pandas)</h3>
+                                <p class="step-meta"><i class="fa-brands fa-python"></i> pandas | <code>python/01_data_cleaning.py</code></p>
+                                <div class="summary-paragraph">
+                                    Ingests raw, messy transactional data (duplicates, casing issues, missing values, corrupt dates) and produces a standardized, clean CSV dataset.
+                                </div>
+                                <pre><code># Deduplicate
+df = df.drop_duplicates()
+
+# Standardize text casing
+for col in text_cols:
+    df[col] = df[col].astype(str).str.strip().str.title()
+
+# Drop unparseable dates
+df["Order Date"] = pd.to_datetime(df["Order Date"], format="%m/%d/%Y", errors="coerce")
+df = df.dropna(subset=["Order Date", "Sales"])</code></pre>
+                            </div>
+
+                            <!-- STEP 2 CONTENT -->
+                            <div class="step-pane" id="pipeline-step2">
+                                <h3>2. Exploratory Data Analysis</h3>
+                                <p class="step-meta"><i class="fa-brands fa-python"></i> matplotlib | <code>python/02_eda_and_kpis.py</code></p>
+                                <div class="summary-paragraph">
+                                    Generates basic KPI metrics and saves visual charts (trends, regional aggregates, discount matrices) directly to the output folder.
+                                </div>
+                                <pre><code># Top-line metrics
+total_sales = df["Sales"].sum()
+total_profit = df["Profit"].sum()
+
+# Plot & save monthly trends
+plt.plot(monthly.index, monthly["Sales"], label="Sales")
+plt.savefig("../output/monthly_trend.png", dpi=150)</code></pre>
+                            </div>
+
+                            <!-- STEP 3 CONTENT -->
+                            <div class="step-pane" id="pipeline-step3">
+                                <h3>3. Star Schema Data Modeling</h3>
+                                <p class="step-meta"><i class="fa-solid fa-database"></i> SQL DDL | <code>sql/01_schema_and_load.sql</code></p>
+                                <div class="summary-paragraph">
+                                    Normalizes flat transaction rows into a robust star schema containing four Dimension tables (Customer, Product, Location, Date) and a central Fact table (Sales).
+                                </div>
+                                <div class="schema-diagram-container">
+                                    <div class="schema-card dim-card">
+                                        <h5>dim_customer</h5>
+                                        <p>🔑 customer_id<br>customer_name<br>segment</p>
+                                    </div>
+                                    <div class="schema-connector"><i class="fa-solid fa-arrow-right"></i></div>
+                                    <div class="schema-card fact-card">
+                                        <h5>fact_sales</h5>
+                                        <p>🔑 row_id<br>🔗 customer_id<br>🔗 product_id<br>🔗 location_id<br>sales<br>profit</p>
+                                    </div>
+                                    <div class="schema-connector"><i class="fa-solid fa-arrow-left"></i></div>
+                                    <div class="schema-card dim-card">
+                                        <h5>dim_product</h5>
+                                        <p>🔑 product_id<br>product_name<br>category</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 4 CONTENT -->
+                            <div class="step-pane" id="pipeline-step4">
+                                <h3>4. Advanced SQL Analysis</h3>
+                                <p class="step-meta"><i class="fa-solid fa-terminal"></i> Window Queries | <code>sql/02_analysis_queries.sql</code></p>
+                                <div class="summary-paragraph">
+                                    Performs advanced business intelligence queries using SQL window functions (`LAG`, `RANK`, `SUM() OVER`) to identify growth trends and top-performing metrics.
+                                </div>
+                                <pre><code>-- MoM Sales growth using LAG
+WITH monthly_sales AS (
+    SELECT DATE_TRUNC('month', order_date) AS month, SUM(sales) AS total_sales
+    FROM fact_sales GROUP BY 1
+)
+SELECT month, total_sales,
+       LAG(total_sales) OVER (ORDER BY month) AS prev_month_sales
+FROM monthly_sales;</code></pre>
+                            </div>
+
+                            <!-- STEP 5 CONTENT -->
+                            <div class="step-pane" id="pipeline-step5">
+                                <h3>5. Excel Summary Automation</h3>
+                                <p class="step-meta"><i class="fa-solid fa-file-excel"></i> openpyxl | <code>excel/build_excel_workbook.py</code></p>
+                                <div class="summary-paragraph">
+                                    Uses a python script to automatically build a styled executive spreadsheet with clean tables and live calculation formulas (`SUMIFS`, `SUMPRODUCT`).
+                                </div>
+                                <pre><code># Embed dynamic Excel formulas
+kpi_rows = [
+    ("Total Sales", "=SUM(SalesData[Sales])"),
+    ("Total Profit", "=SUM(SalesData[Profit])"),
+    ("Avg Order Value", "=B3/B5")
+]
+for i, (label, formula) in enumerate(kpi_rows):
+    ws_kpi.cell(row=i+3, column=1, value=label)
+    ws_kpi.cell(row=i+3, column=2, value=formula)</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+    <!-- Custom JS App logic -->
+    <script src="dashboard.js"></script>
+</body>
+</html>

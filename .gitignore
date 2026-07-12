@@ -1,0 +1,26 @@
+# Python caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# IDE configurations
+.vscode/
+.idea/
+
+# Local logs
+*.log
+
+# Workspace agent configs (Gemini configuration files)
+.agents/
+.gemini/
